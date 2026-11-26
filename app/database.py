@@ -1,4 +1,5 @@
 import os
+import secrets
 import sqlite3
 import logging
 from contextlib import asynccontextmanager
@@ -56,6 +57,27 @@ async def init_db():
                 )
                 await conn.commit()
                 logger.info("从环境变量导入上游 Key")
+
+# ---------- 会话密钥（同步，应用创建时调用） ----------
+def get_or_create_session_secret() -> str:
+    env = os.environ.get("SESSION_SECRET")
+    if env:
+        return env
+    conn = sqlite3.connect(DATABASE)
+    try:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS config (key TEXT PRIMARY KEY, value TEXT NOT NULL, "
+            "updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
+        )
+        row = conn.execute("SELECT value FROM config WHERE key = 'session_secret'").fetchone()
+        if row:
+            return row[0]
+        value = secrets.token_hex(32)
+        conn.execute("INSERT INTO config (key, value) VALUES ('session_secret', ?)", (value,))
+        conn.commit()
+        return value
+    finally:
+        conn.close()
 
 # ---------- 上游 Key 操作 ----------
 async def get_upstream_key():

@@ -1,4 +1,8 @@
 // ---------- 工具 ----------
+function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
 function showMessage(text, type = 'success') {
     const msg = document.getElementById('message');
     msg.textContent = text;
@@ -34,12 +38,12 @@ function loadKeys() {
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td><code>${row.virtual_key}</code></td>
-                    <td>${row.tenant}</td>
+                    <td>${escapeHtml(row.tenant)}</td>
                     <td>¥${parseFloat(row.balance).toFixed(2)}</td>
                     <td>¥${parseFloat(row.total_recharged || 0).toFixed(2)}</td>
                     <td>¥${parseFloat(row.total_consumed || 0).toFixed(2)}</td>
                     <td>${concurrencyDisplay}</td>
-                    <td>${row.created_at}</td>
+                    <td>${escapeHtml(row.created_at)}</td>
                     <td>
                         <div class="op-cell">
                             <div class="op-row">
@@ -403,37 +407,20 @@ function resetPricing() {
         .catch(err => showPricingMsg('恢复失败: ' + err.message, 'error'));
 }
 
-// ---------- 背景配置 ----------
-function loadBackground() {
-    fetch('/admin/background')
-        .then(res => res.json())
-        .then(data => {
-            if (data.enabled) {
-                document.documentElement.style.setProperty('--background-image', `url("${data.url}")`);
-                document.body.classList.add('background-enabled');
-            } else {
-                document.body.classList.remove('background-enabled');
-            }
-        })
-        .catch(err => console.error('背景配置加载失败:', err));
-}
-
 // ---------- 自动刷新 ----------
 document.addEventListener('visibilitychange', function() {
-    if (!document.hidden) {
-        loadKeys();
-        loadUpstreamStatus();
-    }
+    if (!document.hidden) throttledRefresh();
 });
-window.addEventListener('focus', function() {
+// visibilitychange 与 focus 常同时触发，做 2 秒节流避免重复请求
+let _lastRefresh = 0;
+function throttledRefresh() {
+    const now = Date.now();
+    if (now - _lastRefresh < 2000) return;
+    _lastRefresh = now;
     loadKeys();
     loadUpstreamStatus();
-});
-
-// ---------- 启动加载 ----------
-document.addEventListener('DOMContentLoaded', function() {
-    loadBackground();
-});
+}
+window.addEventListener('focus', throttledRefresh);
 
 loadKeys();
 loadUpstreamStatus();

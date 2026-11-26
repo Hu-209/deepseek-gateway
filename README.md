@@ -47,7 +47,7 @@
 
 ### 🎛️ 独立管理面板
 - 代理服务与管理服务**分离端口**运行
-- MD3 风格界面，深色/浅色自动跟随系统，可选动态壁纸背景
+- MD3 风格界面，深色/浅色自动跟随系统
 
 ---
 
@@ -84,11 +84,7 @@ python run.py
     "proxy_host": "0.0.0.0",
     "proxy_port": 5000,
     "admin_host": "127.0.0.1",
-    "admin_port": 8000,
-    "background": {
-        "enabled": true,
-        "url": "https://t.alcy.cc/pc"
-    }
+    "admin_port": 8000
 }
 ```
 
@@ -165,11 +161,7 @@ curl http://你的服务器:5000/chat/completions \
     "proxy_host": "0.0.0.0",
     "proxy_port": 8080,
     "admin_host": "0.0.0.0",
-    "admin_port": 9000,
-    "background": {
-        "enabled": true,
-        "url": "https://t.alcy.cc/pc"
-    }
+    "admin_port": 9000
 }
 ```
 
@@ -187,38 +179,9 @@ python run.py
 
 ---
 
-## 🎨 随机背景设置
-
-管理面板支持**动态随机背景图片**，配置位于 `config.json` 的 `background` 字段：
-
-```json
-{
-    "background": {
-        "enabled": true,
-        "url": "https://t.alcy.cc/pc"
-    }
-}
-```
-
-| 字段 | 说明 |
-|---|---|
-| `enabled` | 是否启用随机背景。`false` 时使用默认纯色背景 |
-| `url` | 随机图片 API 地址，支持任何返回图片的重定向服务 |
-
-**使用说明：**
-
-- 将 `enabled` 设为 `true` 后，管理面板和登录页会每次加载时随机展示一张壁纸
-- 卡片区域使用高斯模糊（`backdrop-filter`）半透明效果，背景图片被柔和虚化，不影响文字可读性
-- 更换图片 API 只需修改 `url` 字段，无需重启服务（重新登录或刷新后生效）
-- 如果你想用 Unsplash、Bing 每日壁纸等任意图源，填上对应的图片 URL 即可
-
-> 提示：`https://t.alcy.cc/pc` 是一个免费的随机电脑壁纸 API。如果你有更稳定的图源，也可以替换。
-
----
-
 ## 🧪 功能测试脚本
 
-项目附带完整测试脚本 `test_full.py`，覆盖登录、Key 管理、定价、上游配置、背景、代理功能及错误场景。
+项目附带完整测试脚本 `test_full.py`，覆盖登录、Key 管理、定价、上游配置、代理功能及错误场景。
 
 ```bash
 # 交互输入密码
@@ -507,7 +470,6 @@ print(f"用户 Key: {new_key}")
 | GET | `/admin/upstream/key` | 查看打码上游 Key |
 | POST | `/admin/upstream/key` | 更新上游 Key |
 | GET | `/admin/upstream/balance` | 查询上游余额 |
-| GET | `/admin/background` | 获取背景配置 |
 
 ---
 
@@ -583,9 +545,6 @@ server {
 
 **Q：可以二次销售吗？**  
 可以。你在管理面板自定义模型单价，自行定价即可获利或补贴成本。
-
-**Q：背景图片不显示怎么办？**  
-检查 `config.json` 中 `background.enabled` 是否为 `true`，并确认 `url` 指向的图源可以正常访问。
 
 ---
 

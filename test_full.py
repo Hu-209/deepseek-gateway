@@ -42,7 +42,7 @@ session = requests.Session()
 
 
 def log(name, passed, detail=""):
-    print(f"[{'✅ PASS' if passed else '❌ FAIL'}] {name} {detail}")
+    print(f"[{'[PASS]' if passed else '[FAIL]'}] {name} {detail}")
 
 
 def check_response(resp, expected_status=200, json_expected=True):
@@ -146,14 +146,6 @@ def test_upstream_api():
 
     resp = session.get(f"{ADMIN_BASE}/admin/upstream/balance")
     log("查询上游余额", resp.status_code in (200, 400), f"状态 {resp.status_code}")
-
-
-def test_background_api():
-    print("\n--- 5. 背景配置 API ---")
-    resp = session.get(f"{ADMIN_BASE}/admin/background")
-    ok, detail = check_response(resp)
-    data = resp.json() if ok else {}
-    log("获取背景配置", ok, f"enabled={data.get('enabled')} url={data.get('url')}")
 
 
 def test_proxy():
@@ -268,7 +260,7 @@ def main():
                         data={"username": "admin", "password": ADMIN_PASSWORD},
                         allow_redirects=False)
     if resp.status_code != 303:
-        print(f"❌ 登录失败：{resp.status_code}")
+        print(f"[FAIL] 登录失败：{resp.status_code}")
         sys.exit(1)
 
     print(f"测试 Key: {TEST_VIRTUAL_KEY}\n")
@@ -277,7 +269,6 @@ def main():
     test_keys_api()
     test_pricing_api()
     test_upstream_api()
-    test_background_api()
     test_proxy()
     test_errors()
     cleanup()

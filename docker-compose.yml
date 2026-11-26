@@ -1,0 +1,20 @@
+services:
+  deepseek-gateway:
+    build: .
+    image: deepseek-gateway:latest
+    container_name: deepseek-gateway
+    restart: unless-stopped
+    ports:
+      - "5000:5000"   # 代理业务端口（客户端调用入口，对外）
+      - "8000:8000"   # 管理面板端口（浏览器管理，注意访问控制）
+    volumes:
+      - ./data/keys.db:/app/keys.db           # SQLite 数据（含虚拟Key、余额、密码哈希）
+      - ./data/config.json:/app/config.json   # 端口等配置
+    environment:
+      - TZ=Asia/Shanghai
+    mem_limit: 512m   # 测试机剩余内存 2.5G，限 512m 足够（实际占用 ~150M）
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

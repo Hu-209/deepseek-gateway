@@ -1,16 +1,14 @@
-import secrets
 import logging
 from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.middleware.sessions import SessionMiddleware
 
-from .database import init_db
+from .database import init_db, get_or_create_session_secret
 from .dependencies import init_admin_password
 from .api.proxy import ProxyError
 from .api.auth import router as auth_router
@@ -34,20 +32,31 @@ async def get_shared_http_client() -> httpx.AsyncClient:
         )
     return _http_client
 
-# ---------- 通用中间件 ----------
-def add_common_middleware(app: FastAPI):
-    app.add_middleware(
-        SessionMiddleware,
-        secret_key=secrets.token_hex(32),
-        max_age=31 * 24 * 3600,
-        same_site="lax",
-    )
+async def close_shared_http_client():
+    global _http_client
+    if _http_client is not None:
+        await _http_client.aclose()
+        _http_client = None
+
+# ---------- 中间件 ----------
+def add_proxy_middleware(app: FastAPI):
+    # 代理端只用 Bearer Key 鉴权，不依赖 Cookie，允许跨域但不携带凭证
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
-        allow_credentials=True,
+        allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
+    )
+
+def add_admin_middleware(app: FastAPI):
+    # 管理端：会话密钥持久化，重启后无需重新登录；不开放跨域
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=get_or_create_session_secret(),
+        max_age=7 * 24 * 3600,
+        same_site="strict",
+        session_cookie="dsgw_admin",
     )
 
 def add_common_exception_handlers(app: FastAPI):
@@ -99,7 +108,7 @@ def create_proxy_app() -> FastAPI:
         lifespan=proxy_lifespan,
         docs_url=None, redoc_url=None, openapi_url=None,
     )
-    add_common_middleware(app)
+    add_proxy_middleware(app)
     add_common_exception_handlers(app)
 
     # 代理服务专有路由
@@ -143,7 +152,7 @@ def create_admin_app() -> FastAPI:
         lifespan=admin_lifespan,
         docs_url=None, redoc_url=None, openapi_url=None,
     )
-    add_common_middleware(app)
+    add_admin_middleware(app)
     add_common_exception_handlers(app)
 
     # 访问管理面板根路径直接跳转到 /admin

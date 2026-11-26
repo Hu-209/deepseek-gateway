@@ -1,0 +1,16 @@
+.venv
+.git
+__pycache__
+*.pyc
+data
+keys.db
+keys.db-wal
+keys.db-shm
+config.json
+test_full.py
+start.bat
+DEPLOY_DOCKER.md
+README.md
+LICENSE
+壁纸
+dsgw.tar

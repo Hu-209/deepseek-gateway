@@ -86,16 +86,16 @@ def calculate_cost(model: str, usage: dict, pricing: dict) -> float:
 
 
 async def deduct_balance(virtual_key: str, amount: float, request: Request = None) -> bool:
-    """原子扣费（防止余额变为负数）"""
+    """原子扣费：余额不足时扣至 0（不会变负，也不会因余额不足而免单）"""
     if amount <= 0:
         return True
     try:
         async with get_db() as conn:
             cursor = await conn.execute(
-                "UPDATE keys SET balance = balance - ?, total_consumed = total_consumed + ?, "
-                "updated_at = CURRENT_TIMESTAMP "
-                "WHERE virtual_key = ? AND balance >= ?",
-                (amount, amount, virtual_key, amount)
+                "UPDATE keys SET total_consumed = total_consumed + MIN(balance, ?), "
+                "balance = MAX(balance - ?, 0), updated_at = CURRENT_TIMESTAMP "
+                "WHERE virtual_key = ? AND balance > 0",
+                (amount, amount, virtual_key)
             )
             changed = cursor.rowcount
             await conn.commit()

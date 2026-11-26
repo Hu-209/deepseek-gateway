@@ -1,5 +1,6 @@
-import json
+import time
 import logging
+from collections import defaultdict, deque
 from fastapi import APIRouter, Request, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -19,24 +20,27 @@ class ChangePasswordModel(BaseModel):
     old_password: str
     new_password: str
 
-def load_background_config():
-    """从 config.json 读取背景配置"""
-    try:
-        with open("config.json", "r", encoding="utf-8") as f:
-            config = json.load(f)
-        bg = config.get("background", {})
-        return bg.get("enabled", False), bg.get("url", "https://t.alcy.cc/pc")
-    except Exception:
-        return False, ""
+# ---------- 登录失败限流（单 IP 5 分钟内最多 5 次失败） ----------
+LOGIN_MAX_FAILS = 5
+LOGIN_WINDOW = 300
+_login_fails = defaultdict(deque)
 
-def render_login(request, error=None):
-    bg_enabled, bg_url = load_background_config()
-    return templates.TemplateResponse("login.html", {
-        "request": request,
-        "error": error,
-        "bg_enabled": bg_enabled,
-        "bg_url": bg_url
-    })
+def _login_locked(ip: str) -> bool:
+    q = _login_fails[ip]
+    now = time.time()
+    while q and now - q[0] > LOGIN_WINDOW:
+        q.popleft()
+    if not q:
+        _login_fails.pop(ip, None)
+        return False
+    return len(q) >= LOGIN_MAX_FAILS
+
+def _record_fail(ip: str):
+    _login_fails[ip].append(time.time())
+
+def render_login(request, error=None, status_code=200):
+    # 新版 Starlette(1.10+) 签名：TemplateResponse(request, name, context)
+    return templates.TemplateResponse(request, "login.html", {"error": error}, status_code=status_code)
 
 @router.get("/login", response_class=HTMLResponse)
 async def login_page_get(request: Request):
@@ -51,11 +55,17 @@ async def login_page_post(request: Request):
     if request.session.get('admin_logged_in'):
         return RedirectResponse('/admin', status_code=303)
 
+    ip = get_client_ip(request)
+    if _login_locked(ip):
+        logger.warning(f"[IP: {ip}] 登录失败次数过多，已临时锁定")
+        return render_login(request, error="失败次数过多，请 5 分钟后再试", status_code=429)
+
     form = await request.form()
     username = form.get('username', '')
     password = form.get('password', '')
 
     if username != 'admin':
+        _record_fail(ip)
         return render_login(request, error="用户名或密码错误")
 
     password_hash = getattr(request.app.state, 'admin_password_hash', None)
@@ -63,9 +73,12 @@ async def login_page_post(request: Request):
         return render_login(request, error="管理员密码未初始化，请联系管理员")
 
     if await run_in_threadpool(check_password_hash, password_hash, password):
+        _login_fails.pop(ip, None)
         request.session['admin_logged_in'] = True
         return RedirectResponse('/admin', status_code=303)
 
+    _record_fail(ip)
+    logger.warning(f"[IP: {ip}] 管理员登录失败")
     return render_login(request, error="用户名或密码错误")
 
 @router.get("/logout")
@@ -77,7 +90,7 @@ async def logout(request: Request):
 async def admin_panel(request: Request):
     if not request.session.get('admin_logged_in'):
         return RedirectResponse('/login')
-    return templates.TemplateResponse("admin.html", {"request": request})
+    return templates.TemplateResponse(request, "admin.html", {})
 
 @router.post("/admin/change_password", dependencies=[Depends(require_admin)])
 async def change_password(request: Request, body: ChangePasswordModel):

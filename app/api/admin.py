@@ -1,17 +1,16 @@
 import sqlite3
-import json
 import logging
 from copy import deepcopy
 
 from fastapi import APIRouter, Request, Depends
-from fastapi.responses import JSONResponse  # 👈 关键缺失导入
-from pydantic import BaseModel
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 from typing import Optional, Dict
 
 from ..dependencies import require_admin
 from ..database import get_db, get_upstream_key, set_upstream_key
 from ..billing import get_custom_pricing, get_model_pricing, set_custom_pricing
-from ..config import DEFAULT_CONCURRENCY_LIMIT, DEFAULT_CONCURRENCY_ENABLED, DEFAULT_PRICING
+from ..config import DEFAULT_CONCURRENCY_LIMIT, DEFAULT_CONCURRENCY_ENABLED, DEFAULT_PRICING, UPSTREAM_BASE_URL
 from ..utils import generate_virtual_key, mask_key, get_client_ip
 
 logger = logging.getLogger(__name__)
@@ -20,8 +19,8 @@ router = APIRouter()
 # ---------- Pydantic 模型 ----------
 class KeyCreate(BaseModel):
     virtual_key: Optional[str] = None
-    tenant: str = 'default'
-    balance: float = 0.0
+    tenant: str = Field('default', min_length=1, max_length=64)
+    balance: float = Field(0.0, ge=0)
 
 class KeyUpdate(BaseModel):
     action: str
@@ -42,20 +41,6 @@ async def admin_auth_status(request: Request):
     return {
         "password_mode": mode,
         "message": "已持久化" if mode == 'persistent' else "临时密码，仅本次运行有效，修改后即持久化"
-    }
-
-# ---------- 背景配置 ----------
-@router.get("/admin/background", dependencies=[Depends(require_admin)])
-async def get_background_config():
-    try:
-        with open("config.json", "r", encoding="utf-8") as f:
-            config = json.load(f)
-    except FileNotFoundError:
-        config = {}
-    bg = config.get("background", {})
-    return {
-        "enabled": bg.get("enabled", False),
-        "url": bg.get("url", "https://t.alcy.cc/pc")
     }
 
 # ---------- Key 管理 ----------
@@ -167,7 +152,7 @@ async def admin_upstream_balance(request: Request):
     client = request.app.state.http_client
     try:
         resp = await client.get(
-            'https://api.deepseek.com/user/balance',
+            f'{UPSTREAM_BASE_URL}/user/balance',
             headers={'Authorization': f'Bearer {key}'}
         )
     except Exception as e:
@@ -178,7 +163,7 @@ async def admin_upstream_balance(request: Request):
             return JSONResponse(resp.json(), status_code=resp.status_code)
         except Exception:
             raise ProxyError(f'Upstream API error: {resp.text}', resp.status_code)
-    return JSONResponse(resp.json())  # 现在正常返回
+    return JSONResponse(resp.json())
 
 # ---------- 模型定价 ----------
 @router.get("/admin/pricing", dependencies=[Depends(require_admin)])

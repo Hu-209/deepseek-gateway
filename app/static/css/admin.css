@@ -70,14 +70,6 @@ body {
     transition: background 0.3s, color 0.3s;
 }
 
-/* ---------- 背景图片启用 ---------- */
-body.background-enabled {
-    background-image: var(--background-image);
-    background-size: cover;
-    background-position: center;
-    background-attachment: fixed;
-}
-
 /* ---------- App Bar（悬浮圆角模糊·超长版） ---------- */
 .app-bar {
     position: fixed;
@@ -87,10 +79,10 @@ body.background-enabled {
     width: calc(100% - 24px);          /* 左右只留 12px，几乎占满 */
     max-width: 1600px;                 /* 最大宽度放宽，通常不会触发 */
     height: 72px;
-    background: rgba(255, 255, 255, 0.25);
+    background: var(--md-sys-color-surface);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(128, 128, 128, 0.15);
     border-radius: 32px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
     padding: 0 28px;
@@ -102,7 +94,7 @@ body.background-enabled {
 }
 
 [data-theme="dark"] .app-bar {
-    background: rgba(0, 0, 0, 0.4);
+    background: var(--md-sys-color-surface);
     border-color: rgba(255, 255, 255, 0.1);
 }
 
@@ -139,18 +131,18 @@ body.background-enabled {
 
 /* ---------- MD3 卡片（半透明+模糊） ---------- */
 .md-card {
-    background: rgba(255, 255, 255, 0.25);
+    background: var(--md-sys-color-surface);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border-radius: var(--md-sys-shape-corner-medium);
     padding: 24px 28px;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(128, 128, 128, 0.15);
     transition: background 0.3s, box-shadow 0.3s;
 }
 
 [data-theme="dark"] .md-card {
-    background: rgba(0, 0, 0, 0.35);
+    background: var(--md-sys-color-surface);
     border-color: rgba(255, 255, 255, 0.08);
 }
 

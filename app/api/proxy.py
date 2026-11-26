@@ -119,7 +119,7 @@ async def proxy(path: str, request: Request, auth: AuthInfo = Depends(authentica
                         cost = calculate_cost(model, final_usage, pricing)
                         if cost > 0:
                             await deduct_balance(auth.virtual_key, cost, request)
-                    else:
+                    elif resp.is_success:
                         await deduct_balance(auth.virtual_key, DEFAULT_STREAM_FALLBACK, request)
                         logger.warning(f"流式未获取usage，按 {DEFAULT_STREAM_FALLBACK} 元扣费")
                 except Exception:
@@ -142,11 +142,12 @@ async def proxy(path: str, request: Request, auth: AuthInfo = Depends(authentica
                 cost = calculate_cost(model, result['usage'], pricing)
                 if cost > 0:
                     await deduct_balance(auth.virtual_key, cost, request)
-            else:
+            elif resp.is_success and method == "POST":
                 await deduct_balance(auth.virtual_key, DEFAULT_STREAM_FALLBACK, request)
             return JSONResponse(result, status_code=resp.status_code)
         except ValueError:
-            await deduct_balance(auth.virtual_key, DEFAULT_STREAM_FALLBACK, request)
+            if resp.is_success and method == "POST":
+                await deduct_balance(auth.virtual_key, DEFAULT_STREAM_FALLBACK, request)
             content_type = resp.headers.get('content-type', 'text/plain')
             return Response(
                 content=resp.content,

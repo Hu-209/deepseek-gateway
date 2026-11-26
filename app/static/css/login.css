@@ -64,14 +64,6 @@ body {
     transition: background 0.3s, color 0.3s;
 }
 
-/* 背景启用时：覆盖且不平铺 */
-body.background-enabled {
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;  /* 关键：禁止平铺 */
-    background-attachment: fixed;
-}
-
 /* 登录容器 */
 .login-container {
     width: 100%;
@@ -81,17 +73,17 @@ body.background-enabled {
 
 /* 卡片 */
 .login-box {
-    background: rgba(255, 255, 255, 0.25);
+    background: var(--md-sys-color-surface);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border-radius: var(--md-sys-shape-corner-medium);
     padding: 32px;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(128, 128, 128, 0.15);
     transition: background 0.3s;
 }
 [data-theme="dark"] .login-box {
-    background: rgba(0, 0, 0, 0.35);
+    background: var(--md-sys-color-surface);
     border-color: rgba(255, 255, 255, 0.08);
 }
 

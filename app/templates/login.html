@@ -29,14 +29,7 @@
     </script>
     <link rel="stylesheet" href="/static/css/login.css">
 </head>
-<body class="{% if bg_enabled %}background-enabled{% endif %}">
-    {% if bg_enabled %}
-    <style>
-        body.background-enabled {
-            background-image: url("{{ bg_url }}");
-        }
-    </style>
-    {% endif %}
+<body>
 
     <!-- 主题切换按钮：固定在右上角 -->
     <button id="themeToggleBtn" class="md-button theme-toggle" onclick="window.toggleTheme()">深色</button>
@@ -51,7 +44,7 @@
                 <label>用户名</label>
                 <input type="text" name="username" value="admin" required>
                 <label>密码</label>
-                <input type="password" name="password" required>
+                <input type="password" name="password" autocomplete="current-password" autofocus required>
                 <button type="submit" class="md-button md-button--primary">登录</button>
             </form>
             <div class="note">首次启动密码见控制台</div>

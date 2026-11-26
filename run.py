@@ -3,17 +3,13 @@ import os
 import asyncio
 import uvicorn
 
-from app.main import proxy_app, admin_app
+from app.main import proxy_app, admin_app, close_shared_http_client
 
 DEFAULT_CONFIG = {
     "proxy_host": "0.0.0.0",
     "proxy_port": 5000,
     "admin_host": "127.0.0.1",
-    "admin_port": 8000,
-    "background": {
-        "enabled": True,
-        "url": "https://t.alcy.cc/pc"
-    }
+    "admin_port": 8000
 }
 
 def ensure_config():
@@ -21,7 +17,7 @@ def ensure_config():
     if not os.path.exists("config.json"):
         with open("config.json", "w", encoding="utf-8") as f:
             json.dump(DEFAULT_CONFIG, f, ensure_ascii=False, indent=4)
-        print("⚠️  未检测到 config.json，已生成默认配置文件。")
+        print("[WARN] 未检测到 config.json，已生成默认配置文件。")
         print("   请检查并修改 config.json 中的端口等配置。")
 
 def load_config():
@@ -56,7 +52,10 @@ async def main():
     print(f"   管理面板:   http://{admin_config.host}:{admin_config.port}")
     print("=" * 60)
 
-    await asyncio.gather(proxy_server.serve(), admin_server.serve())
+    try:
+        await asyncio.gather(proxy_server.serve(), admin_server.serve())
+    finally:
+        await close_shared_http_client()
 
 if __name__ == "__main__":
     asyncio.run(main())
